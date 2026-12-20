@@ -4,8 +4,6 @@ import { GetNodeInboundsHostsFeature } from '@features/ui/dashboard/nodes/get-no
 import { GetNodeLinkedHostsFeature } from '@features/ui/dashboard/nodes/get-node-linked-hosts'
 import { GetNodeUsersUsageFeature } from '@features/ui/dashboard/nodes/get-node-users-usage'
 import { OpenNodeSshFeature } from '@features/ui/dashboard/nodes/open-node-ssh'
-
-import { NodeMieruSettingsModal } from './node-mieru-settings.modal'
 import {
     ActionIcon,
     Badge,
@@ -41,6 +39,8 @@ import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { SectionCard } from '@shared/ui/section-card'
 import { prettifyBytesUtil } from '@shared/utils/bytes'
 import { getNodeResetDaysUtil, getXrayUptimeUtil } from '@shared/utils/time-utils'
+
+import { NodeMieruSettingsModal } from './node-mieru-settings.modal'
 
 interface IProps {
     node: GetNodeCommand.Response['response']
@@ -272,7 +272,12 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
                                         title: 'Mieru settings',
                                         children: (
                                             <NodeMieruSettingsModal
-                                                metadata={(metadata?.metadata ?? {}) as Record<string, unknown>}
+                                                metadata={
+                                                    (metadata?.metadata ?? {}) as Record<
+                                                        string,
+                                                        unknown
+                                                    >
+                                                }
                                                 nodeAddress={node.address}
                                                 nodeUuid={node.uuid}
                                                 onClose={() => modals.closeAll()}
