@@ -1,0 +1,36 @@
+name: AEXVA Mieru CI
+
+on:
+  push:
+    branches: [aexva/mieru-integration]
+  pull_request:
+    branches: [aexva/mieru-integration]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mieru-frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.22.0'
+          cache: npm
+      - name: Install dependencies
+        run: npm ci --prefer-offline --no-audit --no-fund
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Lint and format
+        run: npm run check
+      - name: Production build
+        run: npm run start:build
