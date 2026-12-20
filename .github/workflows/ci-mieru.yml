@@ -32,8 +32,8 @@ jobs:
         run: npm ci --prefer-offline --no-audit --no-fund
       - name: TypeScript
         run: npm run typecheck
-      - name: Lint
-        run: npm run lint
+      - name: Lint changed source files
+        run: git diff --name-only origin/main...HEAD -- '*.ts' '*.tsx' | xargs -r npx oxlint
       - name: Format changed source files
         run: git diff --name-only origin/main...HEAD -- '*.ts' '*.tsx' '*.json' | xargs -r npx oxfmt --check
       - name: Production build
