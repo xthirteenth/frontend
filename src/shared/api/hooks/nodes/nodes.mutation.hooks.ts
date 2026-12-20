@@ -11,7 +11,8 @@ import {
     ResetNodeTrafficCommand,
     RestartAllNodesCommand,
     RestartNodeCommand,
-    UpdateNodeCommand
+    UpdateNodeCommand,
+    UpsertNodeMetadataCommand
 } from '@remnawave/backend-contract'
 
 import { createMutationHook } from '../../tsq-helpers'
@@ -284,6 +285,31 @@ export const useBulkNodesUpdate = createMutationHook({
                 title: `Bulk Nodes Update`,
                 message:
                     error instanceof Error ? error.message : `Request failed with unknown error.`,
+                color: 'red'
+            })
+        }
+    }
+})
+
+export const useUpsertNodeMetadata = createMutationHook({
+    endpoint: UpsertNodeMetadataCommand.TSQ_url,
+    routeParamsSchema: UpsertNodeMetadataCommand.RequestParamsSchema,
+    bodySchema: UpsertNodeMetadataCommand.RequestBodySchema,
+    responseSchema: UpsertNodeMetadataCommand.ResponseSchema,
+    requestMethod: UpsertNodeMetadataCommand.endpointDetails.REQUEST_METHOD,
+    rMutationParams: {
+        onSuccess: () => {
+            notifications.show({
+                title: 'Success',
+                message: 'Mieru node settings saved',
+                color: 'teal'
+            })
+        },
+        onError: (error) => {
+            notifications.show({
+                title: 'Save Mieru settings',
+                message:
+                    error instanceof Error ? error.message : 'Request failed with unknown error.',
                 color: 'red'
             })
         }
