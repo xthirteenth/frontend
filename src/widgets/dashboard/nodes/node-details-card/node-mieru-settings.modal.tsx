@@ -5,6 +5,8 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useUpsertNodeMetadata } from '@shared/api/hooks'
 import { nodesQueryKeys } from '@shared/api/hooks/nodes/nodes.query.hooks'
 
+import { NodeCascadeSettings } from './node-cascade-settings'
+
 interface IProps {
     nodeAddress: string
     nodeUuid: string
@@ -122,6 +124,16 @@ export const NodeMieruSettingsModal = ({ nodeAddress, nodeUuid, metadata, onClos
                     The Node container must also have MIERU_ENABLED=true and the same MIERU_PORT.
                     Open that port in the node firewall and provider firewall.
                 </Text>
+                <NodeCascadeSettings
+                    nodeUuid={nodeUuid}
+                    metadata={metadata}
+                    onSaved={() => {
+                        void queryClient.invalidateQueries({
+                            queryKey: nodesQueryKeys.getNodeMetadata({ uuid: nodeUuid }).queryKey
+                        })
+                        onClose()
+                    }}
+                />
                 <Group justify="flex-end">
                     <Button color="gray" onClick={onClose} variant="subtle">
                         Cancel
