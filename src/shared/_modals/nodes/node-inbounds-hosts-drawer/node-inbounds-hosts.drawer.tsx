@@ -1,5 +1,6 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
 import { Center, Drawer, Stack, Text, ThemeIcon } from '@mantine/core'
+import { NodeMieruProtocolSection } from '@widgets/dashboard/nodes/node-details-card/node-mieru-protocol-section'
 import { useTranslation } from 'react-i18next'
 import { TbSitemap } from 'react-icons/tb'
 
@@ -40,8 +41,10 @@ export const NodeInboundsHostsDrawer = NiceModal.create((props: IProps) => {
             (profile) => profile.uuid === node?.configProfile.activeConfigProfileUuid
         )
 
-        if (!node || !configProfile) {
-            return (
+        const profileTree =
+            node && configProfile ? (
+                <NodeInboundsHostsTree configProfile={configProfile} hosts={hosts} node={node} />
+            ) : (
                 <SectionCard.Root p="xl">
                     <SectionCard.Section>
                         <Center py="xl">
@@ -62,9 +65,22 @@ export const NodeInboundsHostsDrawer = NiceModal.create((props: IProps) => {
                     </SectionCard.Section>
                 </SectionCard.Root>
             )
-        }
 
-        return <NodeInboundsHostsTree configProfile={configProfile} hosts={hosts} node={node} />
+        return (
+            <Stack gap="md">
+                {profileTree}
+                {node && (
+                    <SectionCard.Root>
+                        <SectionCard.Section>
+                            <NodeMieruProtocolSection
+                                nodeAddress={node.address}
+                                nodeUuid={node.uuid}
+                            />
+                        </SectionCard.Section>
+                    </SectionCard.Root>
+                )}
+            </Stack>
+        )
     }
 
     return (

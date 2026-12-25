@@ -116,6 +116,8 @@ export const BaseNodeForm = <T extends UpdateNodeCommand.RequestBody>(props: IPr
                         cardVariants={cardVariants}
                         form={form}
                         motionWrapper={MotionWrapper}
+                        nodeAddress={node.address}
+                        nodeUuid={node.uuid}
                     />
 
                     <NodeTrackingAndBillingCard
@@ -179,6 +181,8 @@ export const BaseNodeForm = <T extends UpdateNodeCommand.RequestBody>(props: IPr
                             cardVariants={cardVariants}
                             form={form}
                             motionWrapper={MotionWrapper}
+                            nodeAddress={node.address}
+                            nodeUuid={node.uuid}
                         />
 
                         <NodeIpsCard

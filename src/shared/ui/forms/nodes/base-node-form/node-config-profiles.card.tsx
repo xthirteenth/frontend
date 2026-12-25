@@ -2,6 +2,7 @@ import { ShowConfigProfilesWithInboundsFeature } from '@features/ui/dashboard/no
 import { Skeleton, Stack } from '@mantine/core'
 import { UseFormReturnType } from '@mantine/form'
 import { CreateNodeCommand, UpdateNodeCommand } from '@remnawave/backend-contract'
+import { NodeMieruProtocolSection } from '@widgets/dashboard/nodes/node-details-card/node-mieru-protocol-section'
 import { ForwardRefComponent, HTMLMotionProps, motion, Variants } from 'motion/react'
 import { useTranslation } from 'react-i18next'
 import { SiSecurityscorecard } from 'react-icons/si'
@@ -14,6 +15,8 @@ interface IProps<T extends CreateNodeCommand.RequestBody | UpdateNodeCommand.Req
     cardVariants: Variants
     form: UseFormReturnType<T>
     motionWrapper: ForwardRefComponent<HTMLDivElement, HTMLMotionProps<'div'>>
+    nodeAddress: string
+    nodeUuid: string
 }
 
 export const NodeConfigProfilesCard = <
@@ -22,7 +25,7 @@ export const NodeConfigProfilesCard = <
     props: IProps<T>
 ) => {
     const { t } = useTranslation()
-    const { cardVariants, form, motionWrapper } = props
+    const { cardVariants, form, motionWrapper, nodeAddress, nodeUuid } = props
 
     const MotionWrapper = motionWrapper
 
@@ -79,6 +82,9 @@ export const NodeConfigProfilesCard = <
                             />
                         </motion.div>
                     )}
+                </SectionCard.Section>
+                <SectionCard.Section>
+                    <NodeMieruProtocolSection nodeAddress={nodeAddress} nodeUuid={nodeUuid} />
                 </SectionCard.Section>
             </SectionCard.Root>
         </MotionWrapper>

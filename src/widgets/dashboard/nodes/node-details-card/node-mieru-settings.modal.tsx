@@ -6,34 +6,13 @@ import { useUpsertNodeMetadata } from '@shared/api/hooks'
 import { nodesQueryKeys } from '@shared/api/hooks/nodes/nodes.query.hooks'
 
 import { NodeCascadeSettings } from './node-cascade-settings'
+import { getMieruSettings, IMieruSettings } from './node-mieru-settings'
 
 interface IProps {
     nodeAddress: string
     nodeUuid: string
     metadata: Record<string, unknown>
     onClose: () => void
-}
-
-interface IMieruSettings {
-    address: string
-    enabled: boolean
-    port: number
-    protocol: 'TCP' | 'UDP'
-}
-
-const getMieruSettings = (metadata: Record<string, unknown>): IMieruSettings => {
-    const aexva = metadata.aexva
-    const aexvaMetadata =
-        aexva && typeof aexva === 'object' ? (aexva as Record<string, unknown>) : {}
-    const mieru = aexvaMetadata.mieru
-    const settings = mieru && typeof mieru === 'object' ? (mieru as Record<string, unknown>) : {}
-
-    return {
-        enabled: settings.enabled === true,
-        address: typeof settings.address === 'string' ? settings.address : '',
-        port: typeof settings.port === 'number' ? settings.port : 0,
-        protocol: settings.protocol === 'UDP' ? 'UDP' : 'TCP'
-    }
 }
 
 export const NodeMieruSettingsModal = ({ nodeAddress, nodeUuid, metadata, onClose }: IProps) => {
