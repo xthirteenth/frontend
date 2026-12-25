@@ -46,6 +46,8 @@ import { prettifyBytesUtil } from '@shared/utils/bytes'
 import { resolveCountryCode } from '@shared/utils/misc/resolve-country-code'
 import { formatRelativeDateUtil, formatTimeUtil, getTimeAgoUtil } from '@shared/utils/time-utils'
 
+import { NativeLinksSwitch } from './native-links-switch'
+
 interface IProps {
     cardVariants: Variants
     lastConnectedNode?: null | { countryCode: string; name: string; uuid: string }
@@ -153,6 +155,10 @@ export const UserIdentificationCard = memo((props: IProps) => {
                             />
                         </Group>
                     </Group>
+                </SectionCard.Section>
+
+                <SectionCard.Section>
+                    <NativeLinksSwitch userId={user.id} />
                 </SectionCard.Section>
 
                 <SectionCard.Section>
