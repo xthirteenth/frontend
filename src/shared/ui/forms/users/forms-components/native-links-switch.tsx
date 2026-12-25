@@ -23,11 +23,9 @@ export const NativeLinksSwitch = ({ userId }: { userId: number }) => {
             })
             return result.data.response.enabled
         },
-        onSuccess: (enabled) => {
+        onSuccess: async (enabled) => {
             queryClient.setQueryData(queryKey, enabled)
-            void queryClient.invalidateQueries({
-                queryKey: usersQueryKeys.getUserMetadata({ userId }).queryKey
-            })
+            await queryClient.invalidateQueries({ queryKey: usersQueryKeys._def })
             notifications.show({
                 title: 'AEXVA',
                 message: enabled ? 'Protocol links enabled' : 'Protocol links disabled',
@@ -46,8 +44,8 @@ export const NativeLinksSwitch = ({ userId }: { userId: number }) => {
             <Switch
                 checked={status.data === true}
                 disabled={status.isPending || status.isError || mutation.isPending}
-                label="Allow individual protocol links"
-                description="VLESS, Mieru, Trojan, Shadowsocks and Hysteria2 when available. Off: AEXVA only. HWID restrictions still apply."
+                label="Allow individual protocol links / subscription page"
+                description="VLESS, Mieru, Trojan, Shadowsocks and Hysteria2 when available. On: HTTPS subscription page and individual links. Off: AEXVA only. HWID restrictions still apply."
                 onChange={(event) => mutation.mutate(event.currentTarget.checked)}
             />
             {status.isError && <Alert color="red">Could not load protocol link settings.</Alert>}
