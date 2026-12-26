@@ -6,7 +6,7 @@ import { TbPlus } from 'react-icons/tb'
 import { HOST_OPTION_GROUPS } from './host-option-fields'
 import { useHostOptions } from './host-options.context'
 
-export function AddOptionButton() {
+export function AddOptionButton({ mieru = false }: { mieru?: boolean }) {
     const { activate, inactiveFields } = useHostOptions()
     const { t } = useTranslation()
     const [search, setSearch] = useState('')
@@ -25,14 +25,27 @@ export function AddOptionButton() {
             HOST_OPTION_GROUPS.map((group) => ({
                 group,
                 options: inactiveFields
-                    .filter((field) => field.group === group)
+                    .filter(
+                        (field) =>
+                            field.group === group &&
+                            (!mieru ||
+                                [
+                                    'tags',
+                                    'nodes',
+                                    'internalSquads',
+                                    'serverDescription',
+                                    'excludeFromSubscriptionTypes',
+                                    'includeInSrrRules',
+                                    'isHidden'
+                                ].includes(field.name))
+                    )
                     .map((field) => ({
                         label: String(t(field.labelKey as never)),
                         value: field.name
                     }))
                     .filter((option) => option.label.toLowerCase().includes(query))
             })).filter(({ options }) => options.length > 0),
-        [inactiveFields, query, t]
+        [inactiveFields, query, t, mieru]
     )
 
     return (

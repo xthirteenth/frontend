@@ -1,6 +1,5 @@
 import NiceModal, { useModal } from '@ebay/nice-modal-react'
 import { Center, Drawer, Stack, Text, ThemeIcon } from '@mantine/core'
-import { NodeMieruProtocolSection } from '@widgets/dashboard/nodes/node-details-card/node-mieru-protocol-section'
 import { useTranslation } from 'react-i18next'
 import { TbSitemap } from 'react-icons/tb'
 
@@ -66,21 +65,7 @@ export const NodeInboundsHostsDrawer = NiceModal.create((props: IProps) => {
                 </SectionCard.Root>
             )
 
-        return (
-            <Stack gap="md">
-                {profileTree}
-                {node && (
-                    <SectionCard.Root>
-                        <SectionCard.Section>
-                            <NodeMieruProtocolSection
-                                nodeAddress={node.address}
-                                nodeUuid={node.uuid}
-                            />
-                        </SectionCard.Section>
-                    </SectionCard.Root>
-                )}
-            </Stack>
-        )
+        return <Stack gap="md">{profileTree}</Stack>
     }
 
     return (

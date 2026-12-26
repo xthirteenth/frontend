@@ -17,7 +17,7 @@ import { OptionField, OptionGroup } from './option-field'
 import { OptionsEmptyState } from './options-empty-state'
 import classes from './Options.module.css'
 
-export function HostOptionsSection() {
+export function HostOptionsSection({ mieru = false }: { mieru?: boolean }) {
     const { inactiveFields } = useHostOptions()
     const { t } = useTranslation()
 
@@ -38,7 +38,7 @@ export function HostOptionsSection() {
                             titleOrder={5}
                         />
 
-                        <AddOptionButton />
+                        <AddOptionButton mieru={mieru} />
                     </Group>
 
                     <Divider style={{ opacity: 0.3 }} />

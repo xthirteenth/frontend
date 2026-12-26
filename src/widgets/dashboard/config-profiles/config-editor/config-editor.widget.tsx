@@ -21,6 +21,7 @@ import { preventBackScroll } from '@shared/utils/misc'
 
 import styles from './ConfigEditor.module.css'
 import { IProps } from './interfaces'
+import { MieruEditor } from './mieru-editor'
 
 export function ConfigEditorWidget(props: IProps) {
     const { t, i18n } = useTranslation()
@@ -215,6 +216,7 @@ export function ConfigEditorWidget(props: IProps) {
                         size={36}
                     />
 
+                    <MieruEditor editorRef={editorRef} />
                     <ConfigEditorActionsFeature
                         configProfile={configProfile}
                         editorRef={editorRef}

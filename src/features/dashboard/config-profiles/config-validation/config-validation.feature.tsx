@@ -105,6 +105,33 @@ export const ConfigValidationFeature = {
                 replaceSnippetsInArray(clonedCurrentValue.routing.balancers, snippetsMap)
             }
 
+            if (Array.isArray(clonedCurrentValue.inbounds)) {
+                let found = false
+                clonedCurrentValue.inbounds = clonedCurrentValue.inbounds.filter(
+                    (item: {
+                        protocol: string
+                        tag: string
+                        port: number
+                        settings?: { transport: string }
+                    }) => {
+                        if (item.protocol !== 'mieru') return true
+                        if (
+                            found ||
+                            !item.tag?.trim() ||
+                            !Number.isInteger(item.port) ||
+                            item.port < 1 ||
+                            item.port > 65535 ||
+                            !['TCP', 'UDP'].includes(item.settings?.transport ?? '')
+                        ) {
+                            throw new Error(
+                                'Mieru requires one unique inbound, port 1–65535 and TCP or UDP'
+                            )
+                        }
+                        found = true
+                        return false
+                    }
+                )
+            }
             const validationResult = window.XrayParseConfig(JSON.stringify(clonedCurrentValue))
 
             setResult(

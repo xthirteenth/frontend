@@ -29,7 +29,7 @@ import {
     PiUsersDuotone,
     PiWarningCircle
 } from 'react-icons/pi'
-import { TbJson, TbNetwork, TbPower, TbWifi, TbWifiOff } from 'react-icons/tb'
+import { TbJson, TbPower, TbWifi, TbWifiOff } from 'react-icons/tb'
 
 import { queryClient } from '@shared/api'
 import { QueryKeys, useDisableNode, useEnableNode, useGetNodeMetadata } from '@shared/api/hooks'
@@ -39,8 +39,6 @@ import { BaseOverlayHeader } from '@shared/ui/overlays/base-overlay-header'
 import { SectionCard } from '@shared/ui/section-card'
 import { prettifyBytesUtil } from '@shared/utils/bytes'
 import { getNodeResetDaysUtil, getXrayUptimeUtil } from '@shared/utils/time-utils'
-
-import { NodeMieruSettingsModal } from './node-mieru-settings.modal'
 
 interface IProps {
     node: GetNodeCommand.Response['response']
@@ -261,36 +259,6 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
             <SectionCard.Section>
                 <Group gap="xs" justify="flex-end">
                     <Group gap="xs" justify="center">
-                        <Tooltip label="Mieru settings">
-                            <ActionIcon
-                                color="teal"
-                                disabled={isMetadataLoading}
-                                onClick={() =>
-                                    modals.open({
-                                        centered: true,
-                                        size: 'md',
-                                        title: 'Mieru settings',
-                                        children: (
-                                            <NodeMieruSettingsModal
-                                                metadata={
-                                                    (metadata?.metadata ?? {}) as Record<
-                                                        string,
-                                                        unknown
-                                                    >
-                                                }
-                                                nodeAddress={node.address}
-                                                nodeUuid={node.uuid}
-                                                onClose={() => modals.closeAll()}
-                                            />
-                                        )
-                                    })
-                                }
-                                size="lg"
-                                variant="soft"
-                            >
-                                <TbNetwork size={21} />
-                            </ActionIcon>
-                        </Tooltip>
                         <Tooltip label="Metadata">
                             <ActionIcon
                                 color="teal"
