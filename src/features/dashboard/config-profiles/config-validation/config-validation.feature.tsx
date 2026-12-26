@@ -107,6 +107,7 @@ export const ConfigValidationFeature = {
 
             if (Array.isArray(clonedCurrentValue.inbounds)) {
                 let found = false
+                let foundNaive = false
                 clonedCurrentValue.inbounds = clonedCurrentValue.inbounds.filter(
                     (item: {
                         protocol: string
@@ -114,6 +115,22 @@ export const ConfigValidationFeature = {
                         port: number
                         settings?: { transport: string }
                     }) => {
+                        if (item.protocol === 'naive') {
+                            if (
+                                foundNaive ||
+                                !item.tag?.trim() ||
+                                !Number.isInteger(item.port) ||
+                                item.port < 1024 ||
+                                item.port > 65535 ||
+                                item.port === 18447 ||
+                                !item.settings
+                            )
+                                throw new Error(
+                                    'Naive requires one unique inbound with a valid unprivileged port and settings'
+                                )
+                            foundNaive = true
+                            return false
+                        }
                         if (item.protocol !== 'mieru') return true
                         if (
                             found ||

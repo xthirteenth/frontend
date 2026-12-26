@@ -217,6 +217,7 @@ export function ConfigEditorWidget(props: IProps) {
                     />
 
                     <MieruEditor editorRef={editorRef} />
+                    <MieruEditor editorRef={editorRef} protocol="naive" />
                     <ConfigEditorActionsFeature
                         configProfile={configProfile}
                         editorRef={editorRef}

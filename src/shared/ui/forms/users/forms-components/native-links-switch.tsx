@@ -45,7 +45,7 @@ export const NativeLinksSwitch = ({ userId }: { userId: number }) => {
                 checked={status.data === true}
                 disabled={status.isPending || status.isError || mutation.isPending}
                 label="Allow individual protocol links / subscription page"
-                description="VLESS, Mieru, Trojan, Shadowsocks and Hysteria2 when available. On: HTTPS subscription page and individual links. Off: AEXVA only. HWID restrictions still apply."
+                description="VLESS, Mieru, NaiveProxy, Trojan, Shadowsocks and Hysteria2 when available. On: HTTPS subscription page and individual links. Off: AEXVA only. HWID restrictions still apply."
                 onChange={(event) => mutation.mutate(event.currentTarget.checked)}
             />
             {status.isError && <Alert color="red">Could not load protocol link settings.</Alert>}

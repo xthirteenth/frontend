@@ -22,21 +22,26 @@ interface Entry {
 }
 
 export function MieruEditor({
-    editorRef
+    editorRef,
+    protocol = 'mieru'
 }: {
     editorRef: RefObject<editor.IStandaloneCodeEditor | null>
+    protocol?: 'mieru' | 'naive'
 }) {
+    const naive = protocol === 'naive'
+    const title = naive ? 'NaiveProxy' : 'Mieru'
+    const defaultPort = naive ? 18446 : 18443
     const ru = useTranslation().i18n.language.startsWith('ru')
     const [opened, open] = useState(false)
     const [tag, setTag] = useState('')
-    const [port, setPort] = useState<number | string>(18443)
+    const [port, setPort] = useState<number | string>(defaultPort)
     const [transport, setTransport] = useState('TCP')
     const [error, setError] = useState('')
     const [exists, setExists] = useState(false)
     const read = () => {
         const profile = JSON.parse(editorRef.current?.getValue() ?? '')
         const entries: Entry[] = profile.inbounds ?? []
-        const current = entries.find((i) => i.protocol === 'mieru')
+        const current = entries.find((i) => i.protocol === protocol)
         return { profile, entries, current }
     }
     const show = () => {
@@ -45,8 +50,8 @@ export function MieruEditor({
         try {
             const { current } = read()
             setExists(!!current)
-            setTag(current?.tag ?? 'MIERU')
-            setPort(current?.port ?? 18443)
+            setTag(current?.tag ?? protocol.toUpperCase())
+            setPort(current?.port ?? defaultPort)
             setTransport(current?.settings?.transport ?? 'TCP')
         } catch {
             setError('Invalid JSON')
@@ -66,9 +71,9 @@ export function MieruEditor({
         const updated = {
             ...current,
             tag: tag.trim(),
-            protocol: 'mieru',
+            protocol,
             port: Number(port),
-            settings: { ...current?.settings, transport }
+            settings: naive ? {} : { ...current?.settings, transport }
         }
         profile.inbounds = remove
             ? entries.filter((i) => i !== current)
@@ -76,7 +81,7 @@ export function MieruEditor({
               ? entries.map((i) => (i === current ? updated : i))
               : [...entries, updated]
         editorRef.current?.pushUndoStop()
-        editorRef.current?.executeEdits('mieru', [
+        editorRef.current?.executeEdits(protocol, [
             { range: model.getFullModelRange(), text: JSON.stringify(profile, null, 2) }
         ])
         editorRef.current?.pushUndoStop()
@@ -85,12 +90,12 @@ export function MieruEditor({
     return (
         <>
             <Button onClick={show} variant="light">
-                Mieru
+                {title}
             </Button>
             <Modal
                 opened={opened}
                 onClose={() => open(false)}
-                title={ru ? 'Вход Mieru' : 'Mieru inbound'}
+                title={ru ? `Вход ${title}` : `${title} inbound`}
                 centered
             >
                 <Stack>
@@ -103,20 +108,29 @@ export function MieruEditor({
                         label={ru ? 'Порт ноды' : 'Node port'}
                         value={port}
                         onChange={setPort}
-                        min={1}
+                        min={naive ? 1024 : 1}
                         max={65535}
                         allowDecimal={false}
                     />
-                    <SegmentedControl
-                        data={['TCP', 'UDP']}
-                        value={transport}
-                        onChange={setTransport}
-                    />
+                    {!naive && (
+                        <SegmentedControl
+                            data={['TCP', 'UDP']}
+                            value={transport}
+                            onChange={setTransport}
+                        />
+                    )}
                     <Text size="sm">
                         {ru
                             ? 'Сохраните профиль, включите вход на ноде, привяжите хост и выберите вход в скваде. Порт должен быть открыт на ноде.'
                             : 'Save the profile, enable the inbound on the node, link a host and grant it to a squad. Publish the port on the node.'}
                     </Text>
+                    {naive && (
+                        <Text size="sm">
+                            {ru
+                                ? 'На ноде нужен NAIVE_ENABLED=true, доверенный TLS-сертификат и постоянный том /var/lib/naive.'
+                                : 'The node requires NAIVE_ENABLED=true, a trusted TLS certificate and persistent /var/lib/naive.'}
+                        </Text>
+                    )}
                     {error && <Text c="red">{error}</Text>}
                     <Group justify="space-between">
                         {exists && (
@@ -133,7 +147,8 @@ export function MieruEditor({
                             disabled={
                                 error === 'Invalid JSON' ||
                                 !Number.isInteger(port) ||
-                                Number(port) < 1 ||
+                                Number(port) < (naive ? 1024 : 1) ||
+                                (naive && Number(port) === 18447) ||
                                 Number(port) > 65535
                             }
                             onClick={() => apply(false)}

@@ -129,7 +129,9 @@ export const BaseHostForm = <
             ?.find((p) => p.uuid === configProfileUuid)
             ?.inbounds.find((i) => i.uuid === inbound)
         form.setValues({
-            ...(selected?.type === 'mieru' && selected.port ? { port: selected.port } : {}),
+            ...(['mieru', 'naive'].includes(selected?.type ?? '') && selected?.port
+                ? { port: selected.port }
+                : {}),
             inbound: {
                 configProfileInboundUuid: inbound,
                 configProfileUuid
@@ -350,10 +352,10 @@ export const BaseHostForm = <
                         </SectionCard.Root>
 
                         <HostOptionsSection
-                            mieru={
+                            mieru={['mieru', 'naive'].includes(
                                 (resolveSelectedRawInbound() as { protocol?: string } | undefined)
-                                    ?.protocol === 'mieru'
-                            }
+                                    ?.protocol ?? ''
+                            )}
                         />
                     </Stack>
                 </HostOptionsProvider>
