@@ -3,6 +3,7 @@ import type { RefObject } from 'react'
 
 import {
     Button,
+    Checkbox,
     Group,
     Modal,
     NumberInput,
@@ -16,11 +17,50 @@ import {
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+type NaiveSettings = {
+    naiveTransport?: string
+    naiveCongestion?: string
+    naiveTcpKeepAlive?: number
+    naiveTcpKeepAliveInterval?: number
+    naiveDisableKeepAlive?: boolean
+    naiveTcpFastOpen?: boolean
+    naiveTcpMultiPath?: boolean
+    naiveClientConcurrency?: number
+    naiveClientWindowMiB?: number
+    naiveClientUdpOverTcp?: boolean
+    naiveClientQuicWindowMiB?: number
+    naiveClientCongestion?: string
+}
+type NumericNaiveKey =
+    | 'naiveTcpKeepAlive'
+    | 'naiveTcpKeepAliveInterval'
+    | 'naiveClientConcurrency'
+    | 'naiveClientWindowMiB'
+    | 'naiveClientQuicWindowMiB'
+const numericNaiveKeys: NumericNaiveKey[] = [
+    'naiveTcpKeepAlive',
+    'naiveTcpKeepAliveInterval',
+    'naiveClientConcurrency',
+    'naiveClientWindowMiB',
+    'naiveClientQuicWindowMiB'
+]
+const naiveSettingsKeys = [
+    'naiveTransport',
+    'naiveCongestion',
+    ...numericNaiveKeys,
+    'naiveDisableKeepAlive',
+    'naiveTcpFastOpen',
+    'naiveTcpMultiPath',
+    'naiveClientUdpOverTcp',
+    'naiveClientCongestion'
+] as const
+type NaiveForm = Omit<NaiveSettings, NumericNaiveKey> &
+    Partial<Record<NumericNaiveKey, number | string>>
 interface Entry {
     tag: string
     protocol: string
     port: number
-    settings?: {
+    settings?: NaiveSettings & {
         transport?: string
         extraPortBindings?: { protocol: string; port?: number; portRange?: string }[]
         mtu?: number
@@ -54,6 +94,9 @@ export function MieruEditor({
     const [handshakeMode, setHandshakeMode] = useState<string | null>(null)
     const [tlsMin, setTlsMin] = useState<string | null>(null)
     const [tlsMax, setTlsMax] = useState<string | null>(null)
+    const [naiveForm, setNaiveForm] = useState<NaiveForm>({})
+    const updateNaive = <K extends keyof NaiveForm>(key: K, value: NaiveForm[K]) =>
+        setNaiveForm((form) => ({ ...form, [key]: value }))
     const [error, setError] = useState('')
     const [exists, setExists] = useState(false)
     const read = () => {
@@ -82,6 +125,9 @@ export function MieruEditor({
             setHandshakeMode(current?.settings?.handshakeMode ?? null)
             setTlsMin(current?.settings?.tlsMinVersion ?? null)
             setTlsMax(current?.settings?.tlsMaxVersion ?? null)
+            setNaiveForm(
+                Object.fromEntries(naiveSettingsKeys.map((key) => [key, current?.settings?.[key]]))
+            )
         } catch {
             setError('Invalid JSON')
         }
@@ -99,7 +145,10 @@ export function MieruEditor({
         }
         const settings = { ...current?.settings }
         if (!remove && naive) {
-            if (tlsMin === '1.3' && tlsMax === '1.2') {
+            if (
+                (tlsMin === '1.3' && tlsMax === '1.2') ||
+                (naiveForm.naiveTransport === 'h3' && (tlsMin === '1.2' || tlsMax === '1.2'))
+            ) {
                 setError(ru ? 'Некорректный диапазон TLS' : 'Invalid TLS version range')
                 return
             }
@@ -107,6 +156,42 @@ export function MieruEditor({
             else delete settings.tlsMinVersion
             if (tlsMax) settings.tlsMaxVersion = tlsMax
             else delete settings.tlsMaxVersion
+            for (const key of numericNaiveKeys) {
+                const value = naiveForm[key]
+                const max =
+                    key === 'naiveClientConcurrency' ? 8 : key.includes('Window') ? 128 : 3600
+                if (value === undefined || value === '') delete settings[key]
+                else if (
+                    typeof value === 'number' &&
+                    Number.isInteger(value) &&
+                    value >= 1 &&
+                    value <= max
+                )
+                    settings[key] = value
+                else {
+                    setError(
+                        ru ? 'Некорректное числовое значение Naive' : 'Invalid Naive numeric option'
+                    )
+                    return
+                }
+            }
+            for (const key of [
+                'naiveTransport',
+                'naiveCongestion',
+                'naiveClientCongestion'
+            ] as const) {
+                if (naiveForm[key]) settings[key] = naiveForm[key]
+                else delete settings[key]
+            }
+            for (const key of [
+                'naiveDisableKeepAlive',
+                'naiveTcpFastOpen',
+                'naiveTcpMultiPath',
+                'naiveClientUdpOverTcp'
+            ] as const) {
+                if (naiveForm[key]) settings[key] = true
+                else delete settings[key]
+            }
         } else if (!remove) {
             const seen = new Set([transport + ':' + port])
             const bindings: NonNullable<Entry['settings']>['extraPortBindings'] = []
@@ -292,6 +377,161 @@ export function MieruEditor({
                     )}
                     {naive && (
                         <>
+                            <Select
+                                label={ru ? 'Транспорт Naive' : 'Naive transport'}
+                                data={[
+                                    { value: 'h2', label: 'HTTP/2 (TCP)' },
+                                    { value: 'h3', label: 'HTTP/3 (QUIC / UDP)' }
+                                ]}
+                                value={naiveForm.naiveTransport ?? 'h2'}
+                                onChange={(v) => updateNaive('naiveTransport', v ?? 'h2')}
+                            />
+                            {naiveForm.naiveTransport === 'h3' ? (
+                                <>
+                                    <Text size="sm" c="orange">
+                                        {ru
+                                            ? 'HTTP/3 требует обновлённую ноду, открытый UDP-порт и TLS 1.3. HTTP/2 в этом профиле не используется.'
+                                            : 'HTTP/3 requires an updated node, published UDP port and TLS 1.3. HTTP/2 is not used in this profile.'}
+                                    </Text>
+                                    <Select
+                                        label={
+                                            ru
+                                                ? 'QUIC congestion control (сервер)'
+                                                : 'Server QUIC congestion control'
+                                        }
+                                        data={[
+                                            'bbr',
+                                            'bbr_standard',
+                                            'bbr2',
+                                            'bbr2_variant',
+                                            'cubic',
+                                            'reno'
+                                        ]}
+                                        value={naiveForm.naiveCongestion ?? null}
+                                        onChange={(v) =>
+                                            updateNaive('naiveCongestion', v ?? undefined)
+                                        }
+                                        clearable
+                                    />
+                                    <Select
+                                        label={
+                                            ru
+                                                ? 'QUIC congestion control (клиент)'
+                                                : 'Client QUIC congestion control'
+                                        }
+                                        data={['bbr', 'bbr2', 'cubic', 'reno']}
+                                        value={naiveForm.naiveClientCongestion ?? null}
+                                        onChange={(v) =>
+                                            updateNaive('naiveClientCongestion', v ?? undefined)
+                                        }
+                                        clearable
+                                    />
+                                    <NumberInput
+                                        label={
+                                            ru
+                                                ? 'Окно QUIC-сессии (МБ)'
+                                                : 'QUIC session window (MB)'
+                                        }
+                                        value={naiveForm.naiveClientQuicWindowMiB ?? ''}
+                                        onChange={(v) => updateNaive('naiveClientQuicWindowMiB', v)}
+                                        min={1}
+                                        max={128}
+                                        allowDecimal={false}
+                                    />
+                                </>
+                            ) : (
+                                <>
+                                    <Checkbox
+                                        label={
+                                            ru ? 'Отключить TCP KeepAlive' : 'Disable TCP KeepAlive'
+                                        }
+                                        checked={naiveForm.naiveDisableKeepAlive ?? false}
+                                        onChange={(e) =>
+                                            updateNaive(
+                                                'naiveDisableKeepAlive',
+                                                e.currentTarget.checked
+                                            )
+                                        }
+                                    />
+                                    <NumberInput
+                                        label={
+                                            ru ? 'TCP KeepAlive (сек.)' : 'TCP KeepAlive (seconds)'
+                                        }
+                                        value={naiveForm.naiveTcpKeepAlive ?? ''}
+                                        disabled={naiveForm.naiveDisableKeepAlive}
+                                        onChange={(v) => updateNaive('naiveTcpKeepAlive', v)}
+                                        min={1}
+                                        max={3600}
+                                        allowDecimal={false}
+                                    />
+                                    <NumberInput
+                                        label={
+                                            ru
+                                                ? 'Интервал TCP KeepAlive (сек.)'
+                                                : 'TCP KeepAlive interval (seconds)'
+                                        }
+                                        value={naiveForm.naiveTcpKeepAliveInterval ?? ''}
+                                        disabled={naiveForm.naiveDisableKeepAlive}
+                                        onChange={(v) =>
+                                            updateNaive('naiveTcpKeepAliveInterval', v)
+                                        }
+                                        min={1}
+                                        max={3600}
+                                        allowDecimal={false}
+                                    />
+                                    <Checkbox
+                                        label="TCP Fast Open"
+                                        checked={naiveForm.naiveTcpFastOpen ?? false}
+                                        onChange={(e) =>
+                                            updateNaive('naiveTcpFastOpen', e.currentTarget.checked)
+                                        }
+                                    />
+                                    <Checkbox
+                                        label="Multipath TCP"
+                                        checked={naiveForm.naiveTcpMultiPath ?? false}
+                                        onChange={(e) =>
+                                            updateNaive(
+                                                'naiveTcpMultiPath',
+                                                e.currentTarget.checked
+                                            )
+                                        }
+                                    />
+                                </>
+                            )}
+                            <NumberInput
+                                label={
+                                    ru
+                                        ? 'Параллельные соединения клиента (1–8)'
+                                        : 'Client concurrent connections (1–8)'
+                                }
+                                description={
+                                    ru
+                                        ? 'Для JSON-подписки совместимых клиентов. Больше соединений — выше заметность.'
+                                        : 'For compatible JSON clients. More connections reduce traffic-analysis resistance.'
+                                }
+                                value={naiveForm.naiveClientConcurrency ?? ''}
+                                onChange={(v) => updateNaive('naiveClientConcurrency', v)}
+                                min={1}
+                                max={8}
+                                allowDecimal={false}
+                            />
+                            <NumberInput
+                                label={
+                                    ru ? 'Окно приёма клиента (МБ)' : 'Client receive window (MB)'
+                                }
+                                value={naiveForm.naiveClientWindowMiB ?? ''}
+                                onChange={(v) => updateNaive('naiveClientWindowMiB', v)}
+                                min={1}
+                                max={128}
+                                allowDecimal={false}
+                            />
+                            <Checkbox
+                                label="UDP over TCP (JSON)"
+                                checked={naiveForm.naiveClientUdpOverTcp ?? false}
+                                onChange={(e) =>
+                                    updateNaive('naiveClientUdpOverTcp', e.currentTarget.checked)
+                                }
+                            />
                             <Select
                                 label={ru ? 'Минимальная версия TLS' : 'Minimum TLS version'}
                                 data={['1.2', '1.3']}
