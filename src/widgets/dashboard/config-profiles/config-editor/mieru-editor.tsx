@@ -7,6 +7,8 @@ import {
     Modal,
     NumberInput,
     SegmentedControl,
+    Select,
+    Textarea,
     Stack,
     Text,
     TextInput
@@ -18,7 +20,7 @@ interface Entry {
     tag: string
     protocol: string
     port: number
-    settings?: { transport?: string }
+    settings?: { transport?: string; extraPortBindings?: { protocol: string; port?: number; portRange?: string }[]; mtu?: number; tlsMinVersion?: string; tlsMaxVersion?: string }
 }
 
 export function MieruEditor({
@@ -36,6 +38,10 @@ export function MieruEditor({
     const [tag, setTag] = useState('')
     const [port, setPort] = useState<number | string>(defaultPort)
     const [transport, setTransport] = useState('TCP')
+    const [extraPorts, setExtraPorts] = useState('')
+    const [mtu, setMtu] = useState<number | string>('')
+    const [tlsMin, setTlsMin] = useState<string | null>(null)
+    const [tlsMax, setTlsMax] = useState<string | null>(null)
     const [error, setError] = useState('')
     const [exists, setExists] = useState(false)
     const read = () => {
@@ -53,6 +59,10 @@ export function MieruEditor({
             setTag(current?.tag ?? protocol.toUpperCase())
             setPort(current?.port ?? defaultPort)
             setTransport(current?.settings?.transport ?? 'TCP')
+            setExtraPorts((current?.settings?.extraPortBindings ?? []).map((b) => b.protocol + ':' + (b.portRange ?? b.port)).join('\n'))
+            setMtu(current?.settings?.mtu ?? '')
+            setTlsMin(current?.settings?.tlsMinVersion ?? null)
+            setTlsMax(current?.settings?.tlsMaxVersion ?? null)
         } catch {
             setError('Invalid JSON')
         }
@@ -68,12 +78,53 @@ export function MieruEditor({
             setError(ru ? 'Укажите уникальный тег' : 'Enter a unique tag')
             return
         }
+        const settings = { ...current?.settings }
+        if (!remove && naive) {
+            if (tlsMin === '1.3' && tlsMax === '1.2') {
+                setError(ru ? 'Некорректный диапазон TLS' : 'Invalid TLS version range')
+                return
+            }
+            if (tlsMin) settings.tlsMinVersion = tlsMin
+            else delete settings.tlsMinVersion
+            if (tlsMax) settings.tlsMaxVersion = tlsMax
+            else delete settings.tlsMaxVersion
+        } else if (!remove) {
+            const seen = new Set([transport + ':' + port])
+            const bindings: NonNullable<Entry['settings']>['extraPortBindings'] = []
+            for (const line of extraPorts.split(/\n/).map((v) => v.trim()).filter(Boolean)) {
+                const match = /^(TCP|UDP):(\d{1,5})(?:-(\d{1,5}))?$/.exec(line)
+                const first = Number(match?.[2])
+                const last = Number(match?.[3] ?? match?.[2])
+                if (!match || first < 1 || last > 65535 || first > last || last - first >= 64 || bindings.length >= 32) {
+                    setError(ru ? 'Некорректный порт или диапазон' : 'Invalid port or range')
+                    return
+                }
+                for (let p = first; p <= last; p++) {
+                    const key = match[1] + ':' + p
+                    if (seen.has(key) || seen.size >= 64) {
+                        setError(ru ? 'Повторяющиеся порты или превышен лимит 64' : 'Duplicate ports or 64-port limit exceeded')
+                        return
+                    }
+                    seen.add(key)
+                }
+                bindings.push(match[3] ? { protocol: match[1], portRange: first + '-' + last } : { protocol: match[1], port: first })
+            }
+            settings.transport = transport
+            if (bindings.length) settings.extraPortBindings = bindings
+            else delete settings.extraPortBindings
+            if (mtu === '') delete settings.mtu
+            else if (typeof mtu === 'number' && Number.isInteger(mtu) && mtu >= 1280 && mtu <= 1500) settings.mtu = mtu
+            else {
+                setError(ru ? 'MTU: от 1280 до 1500' : 'MTU: 1280–1500')
+                return
+            }
+        }
         const updated = {
             ...current,
             tag: tag.trim(),
             protocol,
             port: Number(port),
-            settings: naive ? {} : { ...current?.settings, transport }
+            settings
         }
         profile.inbounds = remove
             ? entries.filter((i) => i !== current)
@@ -118,6 +169,18 @@ export function MieruEditor({
                             value={transport}
                             onChange={setTransport}
                         />
+                    )}
+                    {!naive && (
+                        <>
+                            <Textarea label={ru ? 'Дополнительные порты' : 'Additional ports'} description={ru ? 'Один порт или диапазон на строку. До 64 портов с основным. Нужна публикация портов на ноде.' : 'One port or range per line. Up to 64 including primary. Publish ports on the node.'} placeholder={'TCP:20000-20010\nUDP:20011'} value={extraPorts} onChange={(e) => setExtraPorts(e.currentTarget.value)} autosize minRows={2} />
+                            <NumberInput label="MTU (UDP)" placeholder={ru ? 'По умолчанию' : 'Default'} value={mtu} onChange={setMtu} min={1280} max={1500} allowDecimal={false} />
+                        </>
+                    )}
+                    {naive && (
+                        <>
+                            <Select label={ru ? 'Минимальная версия TLS' : 'Minimum TLS version'} data={['1.2', '1.3']} placeholder={ru ? 'По умолчанию' : 'Default'} value={tlsMin} onChange={setTlsMin} clearable />
+                            <Select label={ru ? 'Максимальная версия TLS' : 'Maximum TLS version'} data={['1.2', '1.3']} placeholder={ru ? 'По умолчанию' : 'Default'} value={tlsMax} onChange={setTlsMax} clearable />
+                        </>
                     )}
                     <Text size="sm">
                         {ru
