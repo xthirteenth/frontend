@@ -8,6 +8,8 @@ import {
     ActionIcon,
     Badge,
     Box,
+    Button,
+    Switch,
     Divider,
     Group,
     Loader,
@@ -40,6 +42,8 @@ import { SectionCard } from '@shared/ui/section-card'
 import { prettifyBytesUtil } from '@shared/utils/bytes'
 import { getNodeResetDaysUtil, getXrayUptimeUtil } from '@shared/utils/time-utils'
 
+import { NodeCascadeSettings } from './node-cascade-settings'
+
 interface IProps {
     node: GetNodeCommand.Response['response']
 }
@@ -66,6 +70,30 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
     const { data: metadata, isLoading: isMetadataLoading } = useGetNodeMetadata({
         route: { uuid: node.uuid }
     })
+    const cascadeMetadata = (metadata?.metadata ?? {}) as Record<string, unknown>
+    const cascade = ((cascadeMetadata.aexva as Record<string, unknown> | undefined)?.cascade ??
+        {}) as Record<string, unknown>
+    const cascadeEnabled = cascade.enabled === true
+    const openCascadeSettings = (enabled: boolean) => {
+        const modalId = modals.open({
+            title: 'Node cascade settings',
+            centered: true,
+            size: 'lg',
+            children: (
+                <NodeCascadeSettings
+                    nodeUuid={node.uuid}
+                    metadata={cascadeMetadata}
+                    initialEnabled={enabled}
+                    onSaved={() => {
+                        void queryClient.invalidateQueries({
+                            queryKey: QueryKeys.nodes.getNodeMetadata({ uuid: node.uuid }).queryKey
+                        })
+                        modals.close(modalId)
+                    }}
+                />
+            )
+        })
+    }
     const { mutate: disableNode, isPending: isDisableNodePending } = useDisableNode(mutationParams)
     const { mutate: enableNode, isPending: isEnableNodePending } = useEnableNode(mutationParams)
 
@@ -318,6 +346,35 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
                 </Group>
             </SectionCard.Section>
 
+            <SectionCard.Section>
+                <Group justify="space-between" gap="xs">
+                    <Switch
+                        label="Cascade connection"
+                        checked={cascadeEnabled}
+                        disabled={isMetadataLoading}
+                        onChange={(event) => openCascadeSettings(event.currentTarget.checked)}
+                    />
+                    <Button
+                        type="button"
+                        size="xs"
+                        variant="light"
+                        disabled={isMetadataLoading}
+                        onClick={() => openCascadeSettings(true)}
+                    >
+                        Configure
+                    </Button>
+                </Group>
+                {cascadeEnabled && (
+                    <Text c="dimmed" size="xs" mt={4}>
+                        {String(cascade.entryAddress ?? '')} ·{' '}
+                        {cascade.version === 2
+                            ? cascade.mode === 'both'
+                                ? 'direct + relay'
+                                : 'relay only'
+                            : 'legacy Mieru'}
+                    </Text>
+                )}
+            </SectionCard.Section>
             <SectionCard.Section>
                 <Box>
                     <Group gap="xs" justify="space-between" mb={6}>
