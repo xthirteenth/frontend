@@ -23,21 +23,33 @@ export const theme = createTheme({
 
     scale: 1,
     fontSmoothing: true,
-    focusRing: 'never',
-    white: '#ffffff',
-    black: '#24292f',
+    focusRing: 'auto',
+    white: '#F1EFE9',
+    black: '#080808',
     colors: {
         dark: [
-            '#c9d1d9',
-            '#b1bac4',
-            '#8b949e',
-            '#6e7681',
-            '#484f58',
-            '#30363d',
-            '#21262d',
-            '#161b22',
-            '#0d1117',
-            '#010409'
+            '#F1EFE9',
+            '#D6D4CF',
+            '#A3A3A3',
+            '#858585',
+            '#4A4A4A',
+            '#303030',
+            '#242424',
+            '#191919',
+            '#080808',
+            '#050505'
+        ],
+        cyan: [
+            '#F1EFE9',
+            '#E5E3DE',
+            '#D1D0CB',
+            '#BDBCB8',
+            '#A3A3A3',
+            '#858585',
+            '#676767',
+            '#494949',
+            '#303030',
+            '#191919'
         ],
         'shaded-gray': [
             '#f5f5f5',
@@ -52,7 +64,7 @@ export const theme = createTheme({
             '#383838'
         ]
     },
-    primaryShade: 8,
+    primaryShade: { light: 8, dark: 2 },
     primaryColor: 'cyan',
     autoContrast: true,
     luminanceThreshold: 0.3,
