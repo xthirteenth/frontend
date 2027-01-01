@@ -33,6 +33,74 @@ interface IProps {
 export const NodeCascadeSettings = ({ nodeUuid, metadata, onSaved, initialEnabled }: IProps) => {
     const cascade = record(record(metadata.aexva).cascade)
     const [pending, setPending] = useState(false)
+    const [autoOpen, setAutoOpen] = useState(false)
+    const [generating, setGenerating] = useState(false)
+    const [command, setCommand] = useState('')
+    const autoForm = useForm({
+        initialValues: {
+            entryAddress: '',
+            entryHostname: '',
+            countryCode: '',
+            mode: 'both'
+        }
+    })
+    const generate = async () => {
+        setGenerating(true)
+        setCommand('')
+        try {
+            const result = await instance.post<{
+                response: { plan: string; revision: string }
+            }>('/api/metadata/node/' + nodeUuid + '/aexva-relay-install', {
+                ...autoForm.values,
+                entryAddress: autoForm.values.entryAddress.trim(),
+                entryHostname: autoForm.values.entryHostname.trim(),
+                countryCode: autoForm.values.countryCode.trim().toUpperCase()
+            })
+            const { plan, revision } = result.data.response
+            const origin = window.location.origin
+            if (
+                !/^[A-Za-z0-9+/=]+$/.test(plan) ||
+                !/^[a-f0-9]{40}$/.test(revision) ||
+                !/^https:\/\/[a-zA-Z0-9.:-]+$/.test(origin)
+            ) {
+                throw new Error('Invalid installer response')
+            }
+            const url =
+                'https://raw.githubusercontent.com/xthirteenth/node/' +
+                revision +
+                '/relay/install-auto-v2.sh'
+            setCommand(
+                'f=$(mktemp) && curl -fsSL "' +
+                    url +
+                    '" -o "$f" && if [ "$(id -u)" -eq 0 ]; then bash "$f" ' +
+                    [plan, origin, revision].map((v) => "'" + v + "'").join(' ') +
+                    '; else sudo bash "$f" ' +
+                    [plan, origin, revision].map((v) => "'" + v + "'").join(' ') +
+                    '; fi; rc=$?; rm -f "$f"; (exit "$rc")'
+            )
+        } catch {
+            notifications.show({
+                title: 'Automatic relay installation',
+                message:
+                    'Cannot generate command. Check the exit node, relay IPv4, configuration and Naive TLS hostname.',
+                color: 'red'
+            })
+        } finally {
+            setGenerating(false)
+        }
+    }
+    const copyCommand = async () => {
+        try {
+            await navigator.clipboard.writeText(command)
+            notifications.show({ title: 'Relay', message: 'Command copied', color: 'teal' })
+        } catch {
+            notifications.show({
+                title: 'Relay',
+                message: 'Select and copy the command manually',
+                color: 'red'
+            })
+        }
+    }
     const savedRoutes = Array.isArray(cascade.routes) ? (cascade.routes as PortRoute[]) : []
     const form = useForm({
         initialValues: {
@@ -87,6 +155,71 @@ export const NodeCascadeSettings = ({ nodeUuid, metadata, onSaved, initialEnable
     }
     return (
         <Stack gap="sm">
+            <Button
+                variant="light"
+                disabled={cascade.enabled === true}
+                onClick={() => setAutoOpen((value) => !value)}
+            >
+                Automatic relay installation
+            </Button>
+            {cascade.enabled === true && (
+                <Text c="dimmed" size="xs">
+                    Disable the existing cascade before installing a new relay.
+                </Text>
+            )}
+            {autoOpen && cascade.enabled !== true && (
+                <Stack gap="xs">
+                    <TextInput
+                        label="Relay public IPv4"
+                        {...autoForm.getInputProps('entryAddress')}
+                    />
+                    <TextInput
+                        label="Relay country (ISO code)"
+                        maxLength={2}
+                        {...autoForm.getInputProps('countryCode')}
+                    />
+                    <TextInput
+                        label="Naive entry TLS hostname (if used)"
+                        description="DNS must point to the relay and the exit certificate must cover this hostname."
+                        {...autoForm.getInputProps('entryHostname')}
+                    />
+                    <Select
+                        label="Subscription mode"
+                        allowDeselect={false}
+                        data={[
+                            { value: 'both', label: 'Direct and cascade' },
+                            { value: 'only', label: 'Cascade only' }
+                        ]}
+                        {...autoForm.getInputProps('mode')}
+                    />
+                    <Text size="xs" c="dimmed">
+                        Ports are taken from the selected node. The relay registers itself after
+                        installation.
+                    </Text>
+                    <Button loading={generating} onClick={() => void generate()}>
+                        Generate installation command
+                    </Button>
+                    {command && (
+                        <>
+                            <Alert color="yellow">
+                                Single-use command, valid for 30 minutes. Do not share it.
+                            </Alert>
+                            <Textarea
+                                label="Run on the relay server"
+                                value={command}
+                                readOnly
+                                minRows={3}
+                            />
+                            <Group>
+                                <Button onClick={() => void copyCommand()}>Copy command</Button>
+                                <Button variant="light" onClick={onSaved}>
+                                    Refresh node
+                                </Button>
+                            </Group>
+                        </>
+                    )}
+                </Stack>
+            )}
             <Switch
                 label="Enable node cascade"
                 checked={form.values.enabled}
