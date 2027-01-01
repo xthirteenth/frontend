@@ -66,9 +66,9 @@ export const NodeCascadeSettings = ({ nodeUuid, metadata, onSaved, initialEnable
                 throw new Error('Invalid installer response')
             }
             const url =
-                'https://raw.githubusercontent.com/xthirteenth/node/' +
+                'https://raw.githubusercontent.com/aexva-tools/relay/' +
                 revision +
-                '/relay/install-auto-v2.sh'
+                '/install-auto-v2.sh'
             setCommand(
                 'f=$(mktemp) && curl -fsSL "' +
                     url +
