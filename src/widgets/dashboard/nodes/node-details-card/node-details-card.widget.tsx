@@ -43,6 +43,7 @@ import { prettifyBytesUtil } from '@shared/utils/bytes'
 import { getNodeResetDaysUtil, getXrayUptimeUtil } from '@shared/utils/time-utils'
 
 import { NodeCascadeSettings } from './node-cascade-settings'
+import { NodeProtocolHealth } from './node-protocol-health'
 
 interface IProps {
     node: GetNodeCommand.Response['response']
@@ -282,6 +283,10 @@ export const NodeDetailsCardWidget = memo((props: IProps) => {
                         )}
                     </Group>
                 </Group>
+            </SectionCard.Section>
+
+            <SectionCard.Section>
+                <NodeProtocolHealth nodeUuid={node.uuid} disabled={node.isDisabled} />
             </SectionCard.Section>
 
             <SectionCard.Section>
